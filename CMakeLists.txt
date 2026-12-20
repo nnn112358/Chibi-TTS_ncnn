@@ -44,6 +44,7 @@ endforeach()
 
 add_subdirectory(${ncnn_SOURCE_DIR} ncnn EXCLUDE_FROM_ALL)
 
+find_package(OpenMP)
 add_library(chibi_core STATIC
   src/chibi.cpp
   src/text.cpp
@@ -51,6 +52,9 @@ add_library(chibi_core STATIC
 )
 target_include_directories(chibi_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(chibi_core PUBLIC ncnn)
+if(OpenMP_CXX_FOUND)
+  target_link_libraries(chibi_core PRIVATE OpenMP::OpenMP_CXX)
+endif()
 
 if(NOT MSVC)
   target_compile_options(chibi_core PRIVATE -O3 -Wall -Wextra)

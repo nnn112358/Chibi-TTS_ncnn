@@ -61,17 +61,18 @@ def main():
         "audio_s": round(audio_s, 3),
         "voice_s": round(voice_s, 6),
         "yomi_s": round(yomi_s, 6),
-        "rtf": round(voice_s / audio_s, 6),
-        "xrt": round(audio_s / voice_s, 2),
-        "xrt_with_yomi": round(audio_s / (voice_s + yomi_s), 2),
+        "rtf_voice": round(voice_s / audio_s, 5),
+        "rtf_total": round((voice_s + yomi_s) / audio_s, 5),
+        "xrt_voice": round(audio_s / voice_s, 2),
+        "xrt_total": round(audio_s / (voice_s + yomi_s), 2),
         "load_s": round(res["load_s"], 5),
         "peak_rss_mib": round(res["peak_kib"] / 1024, 1),
     }
     print(
         f"速度 ({args.threads} thread, integer={args.integer}): "
-        f"音声 {audio_s:.2f} s を {voice_s * 1e3:.0f} ms（{speed['xrt']:.0f}×）, "
-        f"読み {yomi_s * 1e3:.0f} ms 込み {speed['xrt_with_yomi']:.0f}×, "
-        f"読み込み {res['load_s'] * 1e3:.0f} ms, 最大 RSS {speed['peak_rss_mib']:.1f} MiB"
+        f"声 {voice_s * 1e3:.1f} ms (RTF {speed['rtf_voice']:.5f}, {speed['xrt_voice']:.1f}×), "
+        f"読み {yomi_s * 1e3:.1f} ms 込み {(voice_s + yomi_s) * 1e3:.1f} ms (RTF {speed['rtf_total']:.5f}, {speed['xrt_total']:.1f}×), "
+        f"読込 {res['load_s'] * 1e3:.1f} ms, 最大 RSS {speed['peak_rss_mib']:.1f} MiB"
     )
 
     memory = {}

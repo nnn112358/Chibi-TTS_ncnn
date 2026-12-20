@@ -55,7 +55,7 @@ constexpr int HARMONIC = CAUSAL + ANTI + 2, NOISE = NOISE_CEP + 4;          // 1
 
 using Sink = std::function<void(const float *, int)>;      // できた波形を順に受け取る
 // f0 [frames] と係数 [frames × HARMONIC]・[frames × NOISE] → 波形 [frames × HOP]。作業領域は文の長さに依らない
-void vocode(const float *f0, const ncnn::Mat &harmonic, const ncnn::Mat &noise, int frames, uint32_t seed, float phase_depth, const Sink &sink);
+void vocode(const float *f0, const ncnn::Mat &harmonic, const ncnn::Mat &noise, int frames, uint32_t seed, float phase_depth, const Sink &sink, int threads = 1);
 
 // ---------------------------------------------------------------- 本体（chibi.cpp）
 struct Options {
@@ -80,10 +80,12 @@ private:
         std::vector<std::pair<std::u32string, int>> table;
         int operator()(const std::u32string &key) const;
     };
+    int threads_ = 1;
     std::vector<std::u32string> tokens_, boundaries_;
     std::vector<std::string> voices_;
     std::vector<float> phase_noise_;
     Codes chars_, moras_;
+    ncnn::Mat rot_cos_, rot_sin_;
     ncnn::Net reader_, accent_, encoder_, prosody_, acoustic_;
 };
 
