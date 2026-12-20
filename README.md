@@ -10,14 +10,32 @@
 
 ## セットアップ
 
-CMake 3.18 以上と C++17 コンパイラ（GCC / Clang）が必要です。モデルファイルはリポジトリに含まれないため、初回だけ公式の int8 重みから変換します（変換時のみ [uv](https://docs.astral.sh/uv/) と `numpy` を使用）。
+CMake 3.18 以上と C++17 コンパイラ（GCC / Clang）が必要です。変換済みモデルは [Releases](https://github.com/nnn112358/Chibi-TTS_ncnn/releases/latest) から直接ダウンロードできます。
 
-### 1. リポジトリと公式重みを取得
+### 1. リポジトリを取得してビルド
+
+ncnn は CMake の `FetchContent` で自動取得され、推論に使う 26 レイヤーのみをビルドします（約 1 分）。
 
 ```sh
 git clone https://github.com/nnn112358/Chibi-TTS_ncnn
 cd Chibi-TTS_ncnn
+cmake -S . -B build && cmake --build build -j
+```
 
+ローカルの ncnn ソースを使う場合は `-DFETCHCONTENT_SOURCE_DIR_NCNN=/path/to/ncnn` を付けます。
+
+### 2. モデルを取得（`models/`）
+
+**方法 A: Release から変換済みモデルを取得（推奨・Python 不要）**
+
+```sh
+curl -L https://github.com/nnn112358/Chibi-TTS_ncnn/releases/latest/download/chibi-tts-ncnn-models.tar.gz | tar -xz
+```
+
+<details>
+<summary>方法 B: 公式 int8 GGUF から自分で変換する（uv + numpy が必要）</summary>
+
+```sh
 # 公式の int8 GGUF と設定ファイル（PyTorch 重みは不要）
 uvx --from huggingface_hub hf download simulacra-inc/chibi-tts \
   config.json chibi-runtime/chibi-tts-int8.gguf \
@@ -25,26 +43,13 @@ uvx --from huggingface_hub hf download simulacra-inc/chibi-tts \
 uvx --from huggingface_hub hf download simulacra-inc/chibi-yomi \
   config.json words.tsv chibi-runtime/chibi-yomi-int8.gguf \
   --local-dir ../chibi-weights/yomi
-```
 
-### 2. ビルド
-
-ncnn は CMake の `FetchContent` で自動取得され、推論に使う 26 レイヤーのみをビルドします（約 1 分）。
-
-```sh
-cmake -S . -B build && cmake --build build -j
-```
-
-ローカルの ncnn ソースを使う場合は `-DFETCHCONTENT_SOURCE_DIR_NCNN=/path/to/ncnn` を付けます。
-
-### 3. モデルを変換する（`models/`）
-
-公式 GGUF の `Q8_0` を再量子化せず、そのまま ncnn の `.param` / `.bin` へ変換します。
-
-```sh
+# GGUF Q8_0 → ncnn (.param / .bin) へ再量子化なしで変換
 uv run --no-project --with numpy \
   python tools/convert.py --weights ../chibi-weights
 ```
+
+</details>
 
 ## 使い方
 
