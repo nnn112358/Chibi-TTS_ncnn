@@ -174,6 +174,7 @@ docs/
 - [Chibi-TTS_onnx](https://github.com/nnn112358/Chibi-TTS_onnx): ONNX Runtime + NumPy 最小実装（fp32 / int8 `MatMulNBits`）
 - [Chibi-TTS_for_M5CoreP4X](https://github.com/nnn112358/Chibi-TTS_for_M5CoreP4X): M5Stack CoreP4X（ESP32-P4）向けの C++17 実装
 
-## ライセンス
+## ライセンス・作者
 
-[Apache License 2.0](LICENSE)（推論フレームワーク [Tencent/ncnn](https://github.com/Tencent/ncnn) は BSD 3-Clause License）
+- Author: [@nnn112358](https://github.com/nnn112358)
+- License: [Apache License 2.0](LICENSE)（推論フレームワーク [Tencent/ncnn](https://github.com/Tencent/ncnn) は BSD 3-Clause License）
