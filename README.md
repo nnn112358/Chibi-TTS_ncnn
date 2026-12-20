@@ -76,6 +76,8 @@ std::vector<float> wave = tts.speak("おはようございます。", {.voice = 
 | `integer=2`, 4 th *(最速)* | **108.7 ms (141.6×)** | **28.5 ms** | **137.2 ms (112.2×)** | 12.2 ms | 29.9 MiB *(6 文)* |
 | *(参考)* ONNX Runtime int8, 1 th | 260.0 ms (59.2×) | 38.8 ms | 298.8 ms (51.5×) | 120 ms | 103.3 / 160.1 MiB |
 
+![ONNX Runtime vs ncnn 同一条件比較](docs/memory_vs_length.png)
+
 ![スレッド数・文長スケーリング特性](docs/ncnn_scaling.svg)
 
 ---
@@ -101,8 +103,10 @@ Chibi-TTS_ncnn/
 │   └── bench.py                # 推論速度・最大 RSS ベンチマーク
 └── docs/
     ├── benchmark.md            # ncnn 性能評価レポート
-    ├── bench_ncnn.json         # 実測データ JSON
-    ├── ncnn_overview.svg       # 速度・消費メモリ比較グラフ
+    ├── bench_ncnn.json         # ncnn 詳細実測データ JSON
+    ├── bench_onnx_vs_ncnn.json # ONNX vs ncnn 同一条件比較データ JSON
+    ├── memory_vs_length.png    # ONNX vs ncnn 消費メモリ・推論速度比較グラフ
+    ├── ncnn_overview.svg       # ランタイム別 6 文速度・RSS 比較グラフ
     └── ncnn_scaling.svg        # スレッド数・文長スケーリンググラフ
 ```
 
