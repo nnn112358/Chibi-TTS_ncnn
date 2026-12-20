@@ -1,0 +1,12 @@
+# Build output & converted models
+build/
+models/
+models_ncnn/
+*.param
+*.bin
+
+# Generated audio & Python cache
+*.wav
+__pycache__/
+*.pyc
+.DS_Store
