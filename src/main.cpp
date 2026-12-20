@@ -1,3 +1,4 @@
+// Author: @nnn112358
 // コマンド: chibi "今日はとてもいい天気ですね。" -o out.wav
 #include <chrono>
 #include <cmath>

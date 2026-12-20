@@ -1,3 +1,4 @@
+// Author: @nnn112358
 // chibi-tts（日本語 TTS, 24 kHz）を ncnn だけで動かす。Python も onnxruntime も要らない。
 //
 // 流れ: 文 → [reader] かな → [accent] アクセント → layer 1（音素とピッチ）→ 無声化 → [encoder] 長さ → フレームに展開

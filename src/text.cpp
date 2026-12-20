@@ -1,3 +1,4 @@
+// Author: @nnn112358
 // 文字処理。chibi_text.py（chibi-tts / chibi-yomi からの抜き出し）を C++ に写したもの。表は make_tables.py が作る。
 #include "chibi/chibi.h"
 

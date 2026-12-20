@@ -1,3 +1,4 @@
+// Author: @nnn112358
 // 突き合わせ用の C の窓口（verify.py が ctypes で呼ぶ）。文字列の戻り値は次の呼び出しまで有効。
 #include <cstring>
 

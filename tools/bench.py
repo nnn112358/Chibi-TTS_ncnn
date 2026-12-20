@@ -1,3 +1,4 @@
+# Author: @nnn112358
 """ncnn 版の推論速度と消費メモリ（RSS）を測定する（Linux 専用・標準ライブラリのみ）。
 
   python3 tools/bench.py

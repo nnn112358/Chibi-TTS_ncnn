@@ -1,3 +1,4 @@
+# Author: @nnn112358
 """公式の int8 GGUF と設定ファイルから ncnn モデル（models/）を生成する（numpy のみ）。
 
   uv run --no-project --with numpy \\

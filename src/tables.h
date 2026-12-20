@@ -1,3 +1,4 @@
+// Author: @nnn112358
 // make_tables.py が作る。手で直さない。Unicode 16.0.0
 #pragma once
 #include <cstdint>
