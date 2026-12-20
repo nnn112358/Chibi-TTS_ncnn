@@ -7,6 +7,7 @@
 - **速度**: 1 スレッドで声 **RTF 0.0109（92 倍速）** / 全体 **RTF 0.0129（77 倍速）**、マルチスレッドで最小 **RTF 0.0059（169 倍速）**
 - **メモリ**: 読込後 26 MiB、6 文合成時 32 MiB、29.3 秒単文でも 69 MiB
 - **精度**: 公式 int8 PyTorch 版と読み・長さが一致し、波形の SNR は 48 dB 以上（[検証](#検証)）
+- **Python 版**: 同じモデルを ncnn の Python バインディングと NumPy で動かす版もあります（[`python/`](#python-版python)）
 
 ## セットアップ
 
@@ -90,6 +91,23 @@ tts.speak_stream("おはようございます。", {.voice = "yamato"},
                  [](const float *samples, int count) { /* ... */ });
 ```
 
+### Python 版（`python/`）
+
+同じモデルを ncnn の Python バインディングと NumPy で動かす版です。処理は `src/chibi.cpp` と同じで、文字処理とボコーダは [Chibi-TTS_onnx](https://github.com/nnn112358/Chibi-TTS_onnx) の `text.py`・`vocoder.py` をコピーして使います（onnxruntime は要りません）。
+
+モデルが使う `quantize_term=900` は PyPI の `ncnn`（1.0.20261020）では読めないため（`load_param` が失敗する）、C++ 版と同じコミットの ncnn から Python モジュールをビルドします。`-DCHIBI_PYTHON=ON` を付けると、`build/ncnn/python/ncnn/` にモジュールができます。
+
+```sh
+uv venv .venv --python 3.12 && uv pip install --python .venv numpy pybind11
+cmake -S . -B build -DCHIBI_PYTHON=ON \
+  -DPython_EXECUTABLE=$PWD/.venv/bin/python -Dpybind11_DIR=$(.venv/bin/python -m pybind11 --cmakedir)
+cmake --build build -j
+
+PYTHONPATH=build/ncnn/python/ncnn .venv/bin/python python/chibi_ncnn.py "今日はとてもいい天気ですね。" -o out.wav --models models
+```
+
+オプションは `--voice`、`--threads`、`--integer`（C++ 版と同じ意味）です。Python から使うときは `ChibiTTS(models, threads, integer_yomi, integer_voice).speak(text, voice=...)` で波形（float32 の numpy 配列）を得られます。C++ 版との差は、`--integer 0` と `1` では SNR 70 dB でほぼ同じ波形です。`--integer 2`（全整数）では読みと長さは同じで、波形は少し変わります（丸めの違いと見られます）。
+
 ## 性能
 
 Intel Core i9-12900H、Linux x86-64、6 文（音声 15.39 秒）、声 `yamato` での実測値です。スレッド数・文長スケーリングや詳細グラフは **[docs/benchmark.md](docs/benchmark.md)**（生データ: [bench_ncnn.json](docs/bench_ncnn.json) / [bench_onnx_vs_ncnn.json](docs/bench_onnx_vs_ncnn.json)）を参照してください。
@@ -103,6 +121,15 @@ Intel Core i9-12900H、Linux x86-64、6 文（音声 15.39 秒）、声 `yamato`
 | *(比較)* ONNX int8, 1 th | 0.0169 / 260 ms (59×) | 0.0194 / 299 ms (52×) | 103 / 160 MiB |
 
 ![ONNX Runtime vs ncnn 同一条件比較（消費メモリ・RTF）](docs/memory_vs_length.png)
+
+C++ 版と Python 版を、別の日に同じ条件（6 文 15.4 秒、読み＋声合成の合計、`integer=2`、1 回の慣らし＋5 回の中央値 × 3 プロセスの中央値）で比べた結果です。上の表とは測定日が違うため、値は少しずれます。
+
+| 実装 | 1 スレッド（時間 / RTF） | 4 スレッド（時間 / RTF） | 最大 RSS（6 文 / 28.2 秒の 1 文、1 スレッド） |
+| --- | ---: | ---: | ---: |
+| C++ | **169 ms / 0.0110** | **127 ms / 0.0082** | **32 / 69 MiB** |
+| Python | 245 ms / 0.0159 | 244 ms / 0.0159 | 70 / 115 MiB |
+
+Python 版は C++ 版より時間が 1.4 倍（4 スレッドでは 1.9 倍）かかり、メモリも 6 文で約 38 MiB 多くなります。
 
 手元の環境では次のコマンドで速度（RTF）と消費メモリを測定できます（Linux 専用、標準ライブラリのみ）。
 
@@ -159,6 +186,10 @@ tools/
 ├── convert.py              公式 int8 GGUF → models/
 ├── verify.py               公式 int8 PyTorch 版との一致検証
 └── bench.py                速度（RTF）と最大 RSS の測定
+python/
+├── chibi_ncnn.py           Python 版の推論本体と CLI（ncnn Python バインディング）
+├── text.py                 文字処理（Chibi-TTS_onnx からのコピー）
+└── vocoder.py              NumPy ボコーダ（Chibi-TTS_onnx からのコピー）
 docs/
 ├── benchmark.md            詳細な性能評価レポート
 ├── bench_ncnn.json         ncnn 実測データ

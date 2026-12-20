@@ -13,6 +13,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 option(CHIBI_TEST_LIBRARY "Build shared C API library (libchibi_test) for tools/verify.py" OFF)
+option(CHIBI_PYTHON "Build the ncnn Python module (build/ncnn/python/ncnn/) for python/chibi_ncnn.py" OFF)
 
 # GGUF Q8_0 を直接読み込む quantize_term=900 に対応した ncnn コミットに固定
 set(NCNN_COMMIT ca64aee9ac658bb0a30a4b8fa2631aef1e5b354b)
@@ -28,6 +29,13 @@ foreach(flag VULKAN BUILD_TOOLS BUILD_EXAMPLES BUILD_TESTS BUILD_BENCHMARK PIXEL
   set(NCNN_${flag} OFF CACHE BOOL "" FORCE)
 endforeach()
 set(NCNN_VERSION_STRING ${NCNN_COMMIT})
+if(CHIBI_PYTHON)
+  # 取得するソースに pybind11 のサブモジュールは含まれないので、pip の pybind11 を使う（-Dpybind11_DIR）。
+  # バインディングは画素変換（NCNN_PIXEL）も使う
+  set(NCNN_PYTHON ON CACHE BOOL "" FORCE)
+  set(NCNN_SYSTEM_PYBIND11 ON CACHE BOOL "" FORCE)
+  set(NCNN_PIXEL ON CACHE BOOL "" FORCE)
+endif()
 
 # 推論で使用するレイヤーのみ有効化してバイナリサイズとビルド時間を抑える
 set(CHIBI_USED_LAYERS
@@ -64,6 +72,10 @@ endif()
 
 add_executable(chibi src/main.cpp)
 target_link_libraries(chibi PRIVATE chibi_core)
+
+if(CHIBI_PYTHON)
+  add_custom_target(chibi_python ALL DEPENDS pyncnn)
+endif()
 
 if(CHIBI_TEST_LIBRARY)
   add_library(chibi_test SHARED src/capi.cpp)
