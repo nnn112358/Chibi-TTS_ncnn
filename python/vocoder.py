@@ -1,5 +1,5 @@
 # Author: @nnn112358
-# Chibi-TTS_onnx の src/chibi_onnx/vocoder.py のコピー（numpy だけで動き、onnxruntime は要らない）。
+# Chibi-TTS_onnx の python/chibi_onnx/vocoder.py のコピー（numpy だけで動き、onnxruntime は要らない）。
 """torch.randn 互換乱数、ストリーミング Source-Filter ボコーダ、WAV 書き出し。"""
 import math
 import wave as wavfile

@@ -1,10 +1,10 @@
 # Author: @nnn112358
-"""chibi-tts を ncnn の Python バインディングと numpy で動かす。処理は src/chibi.cpp と同じ。
+"""chibi-tts を ncnn の Python バインディングと numpy で動かす。処理は cpp/src/chibi.cpp と同じ。
 文字処理とボコーダは、同じフォルダの text.py・vocoder.py（Chibi-TTS_onnx からのコピー）を使う。
 
   python python/chibi_ncnn.py "今日はとてもいい天気ですね。" -o out.wav --models models
 
-モデルは Gemm の quantize_term=900（int8）を使うので、それを読める ncnn（CMakeLists.txt と同じコミット）の
+モデルは Gemm の quantize_term=900（int8）を使うので、それを読める ncnn（cpp/CMakeLists.txt と同じコミット）の
 Python モジュールが要る（README の「Python で動かす」）。
 """
 import math

@@ -20,7 +20,7 @@ ncnn は CMake の `FetchContent` で自動取得され、推論に使う 26 レ
 ```sh
 git clone https://github.com/nnn112358/Chibi-TTS_ncnn
 cd Chibi-TTS_ncnn
-cmake -S . -B build && cmake --build build -j
+cmake -S cpp -B build && cmake --build build -j
 ```
 
 ローカルの ncnn ソースを使う場合は `-DFETCHCONTENT_SOURCE_DIR_NCNN=/path/to/ncnn` を付けます。
@@ -93,13 +93,13 @@ tts.speak_stream("おはようございます。", {.voice = "yamato"},
 
 ### Python 版（`python/`）
 
-同じモデルを ncnn の Python バインディングと NumPy で動かす版です。処理は `src/chibi.cpp` と同じで、文字処理とボコーダは [Chibi-TTS_onnx](https://github.com/nnn112358/Chibi-TTS_onnx) の `text.py`・`vocoder.py` をコピーして使います（onnxruntime は要りません）。
+同じモデルを ncnn の Python バインディングと NumPy で動かす版です。処理は `cpp/src/chibi.cpp` と同じで、文字処理とボコーダは [Chibi-TTS_onnx](https://github.com/nnn112358/Chibi-TTS_onnx) の `text.py`・`vocoder.py` をコピーして使います（onnxruntime は要りません）。
 
 モデルが使う `quantize_term=900` は PyPI の `ncnn`（1.0.20261020）では読めないため（`load_param` が失敗する）、C++ 版と同じコミットの ncnn から Python モジュールをビルドします。`-DCHIBI_PYTHON=ON` を付けると、`build/ncnn/python/ncnn/` にモジュールができます。
 
 ```sh
 uv venv .venv --python 3.12 && uv pip install --python .venv numpy pybind11
-cmake -S . -B build -DCHIBI_PYTHON=ON \
+cmake -S cpp -B build -DCHIBI_PYTHON=ON \
   -DPython_EXECUTABLE=$PWD/.venv/bin/python -Dpybind11_DIR=$(.venv/bin/python -m pybind11 --cmakedir)
 cmake --build build -j
 
@@ -142,7 +142,7 @@ python3 tools/bench.py --models models --integer 1 --threads 1
 ### ncnn バージョン要件
 
 - **固定コミット**: `Tencent/ncnn` **`ca64aee9ac658bb0a30a4b8fa2631aef1e5b354b`（2026-12-18 `master`）**
-- **理由**: 公式 GGUF `Q8_0`（32 要素ブロック・fp16 スケール）をそのまま読み込む **`quantize_term=900`** を使用しています。リリース `20261020` には未収録のため master コミットに固定しています。将来の公式リリースへ移行する際は [CMakeLists.txt](CMakeLists.txt) の `NCNN_COMMIT` を更新し、`tools/verify.py` と `tools/bench.py` で検証してください。
+- **理由**: 公式 GGUF `Q8_0`（32 要素ブロック・fp16 スケール）をそのまま読み込む **`quantize_term=900`** を使用しています。リリース `20261020` には未収録のため master コミットに固定しています。将来の公式リリースへ移行する際は [cpp/CMakeLists.txt](cpp/CMakeLists.txt) の `NCNN_COMMIT` を更新し、`tools/verify.py` と `tools/bench.py` で検証してください。
 - **アーキテクチャの注意**: Linux x86-64（AVX2 / AVX-512）で確認済みです。x86 の `SDPA` 実装は $T \times T$ のスコア行列を確保せずメモリが文長に比例（$O(T)$）しますが、ARM 実装ではバージョンにより $T \times T$ を確保する場合があります。
 
 ### 処理パイプラインと高速化
@@ -151,10 +151,10 @@ python3 tools/bench.py --models models --integer 1 --threads 1
 | --- | --- | --- |
 | 読み | `reader` (ncnn) | 文字 → かな・文字特徴 |
 | アクセント | `accent` (ncnn) | モーラ → 下がり目・境界・長音 |
-| 音素化 | `src/text.cpp` | NFKC・英単語置換・かな → 音素とピッチ（無声化） |
+| 音素化 | `cpp/src/text.cpp` | NFKC・英単語置換・かな → 音素とピッチ（無声化） |
 | 継続長 | `encoder` (ncnn) | 音素 → 隠れ状態・フレーム数 |
 | 韻律・音響 | `prosody` / `acoustic` (ncnn) | フレーム → F0・調波/雑音ケプストラム |
-| ボコーダ | `src/vocoder.cpp` | F0・ケプストラム → 24 kHz 波形（8-lane SIMD STFT） |
+| ボコーダ | `cpp/src/vocoder.cpp` | F0・ケプストラム → 24 kHz 波形（8-lane SIMD STFT） |
 
 - **メモリ・速度最適化**: 推論スコープ単位の共有 `ncnn::PoolAllocator`（終了時自動解放）、事前計算 Rotary テーブル、小ネット別スレッド上限、およびボコーダの OpenMP 並列化により、低 RSS のまま高速動作します。独自レイヤーは不使用です。
 
@@ -163,7 +163,7 @@ python3 tools/bench.py --models models --integer 1 --threads 1
 `tools/verify.py` は、12 の文章 × 2 つの声 × 3 つの設定で、同じ公式 int8 GGUF を読ませた PyTorch 実装と比較します（読み・波形長すべて一致、最小 SNR 48 dB）。
 
 ```sh
-cmake -S . -B build -DCHIBI_TEST_LIBRARY=ON && cmake --build build -j
+cmake -S cpp -B build -DCHIBI_TEST_LIBRARY=ON && cmake --build build -j
 
 uv run --no-project --python 3.12 \
   --with torch==2.12.0 --with numpy --with safetensors \
@@ -173,23 +173,25 @@ uv run --no-project --python 3.12 \
 ## ファイル構成
 
 ```text
-include/chibi/
-└── chibi.h                 公開 C++ API（ChibiTTS / Options / Sink）
-src/
-├── chibi.cpp               推論本体（5 本の ncnn ネット制御）
-├── vocoder.cpp             乱数（torch.randn 互換）・OpenMP 並列 8-lane SIMD ボコーダ
-├── text.cpp                NFKC 正規化・文分割・英単語置換・音素化・無声化
-├── tables.h                Unicode / かな / 単位テーブル
-├── main.cpp                CLI（chibi コマンド）
-└── capi.cpp                検証用 C API（-DCHIBI_TEST_LIBRARY=ON）
-tools/
-├── convert.py              公式 int8 GGUF → models/
-├── verify.py               公式 int8 PyTorch 版との一致検証
-└── bench.py                速度（RTF）と最大 RSS の測定
+cpp/
+├── CMakeLists.txt          ビルド設定（ncnn を固定コミットで取得）
+├── include/chibi/
+│   └── chibi.h             公開 C++ API（ChibiTTS / Options / Sink）
+└── src/
+    ├── chibi.cpp           推論本体（5 本の ncnn ネット制御）
+    ├── vocoder.cpp         乱数（torch.randn 互換）・OpenMP 並列 8-lane SIMD ボコーダ
+    ├── text.cpp            NFKC 正規化・文分割・英単語置換・音素化・無声化
+    ├── tables.h            Unicode / かな / 単位テーブル
+    ├── main.cpp            CLI（chibi コマンド）
+    └── capi.cpp            検証用 C API（-DCHIBI_TEST_LIBRARY=ON）
 python/
 ├── chibi_ncnn.py           Python 版の推論本体と CLI（ncnn Python バインディング）
 ├── text.py                 文字処理（Chibi-TTS_onnx からのコピー）
 └── vocoder.py              NumPy ボコーダ（Chibi-TTS_onnx からのコピー）
+tools/
+├── convert.py              公式 int8 GGUF → models/
+├── verify.py               公式 int8 PyTorch 版との一致検証
+└── bench.py                速度（RTF）と最大 RSS の測定
 docs/
 ├── benchmark.md            詳細な性能評価レポート
 ├── bench_ncnn.json         ncnn 実測データ

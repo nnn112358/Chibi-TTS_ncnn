@@ -1,5 +1,5 @@
 # Author: @nnn112358
-# cmake -S . -B build && cmake --build build -j   -> build/chibi
+# cmake -S cpp -B build && cmake --build build -j   -> build/chibi
 # ローカルの ncnn を使う場合: -DFETCHCONTENT_SOURCE_DIR_NCNN=/path/to/ncnn
 cmake_minimum_required(VERSION 3.18)
 project(chibi_ncnn CXX C)

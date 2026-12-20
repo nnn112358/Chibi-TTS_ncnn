@@ -20,8 +20,8 @@
 ### 実施した高速化（音質劣化なし・スレッド間ビット完全一致）
 
 1. **推論スコープ共有 `ncnn::PoolAllocator`（`size_compare_ratio=0.5`）**: `read()` / `synthesize()` の 1 推論スコープ内だけ `PoolAllocator` を共有し、終了時に自動解放。レイヤーごとの `mmap`/`munmap` ページフォルトとマルチスレッド時の `mmap_lock` 競合を解消し、待機 RSS を増やさず **1 スレッドで +20〜30%、マルチスレッドで最大 +40% 以上** の高速化を実現。
-2. **ボコーダの OpenMP 並列化（`src/vocoder.cpp`）**: 64 フレームブロック内のパルス列生成と 8-lane SIMD STFT バッチを `threads >= 2` で並列実行。1 スレッド版と **0 LSB 差（ビット完全一致）** を保証。
-3. **ネット別スレッド上限（`src/chibi.cpp`）**: 小規模ネット（`accent` / `encoder` は最大 2、`reader` は最大 4、`prosody` / `acoustic` は最大 6）に上限を設け、6〜8 スレッド指定時の OpenMP 同期劣化を解消。
+2. **ボコーダの OpenMP 並列化（`cpp/src/vocoder.cpp`）**: 64 フレームブロック内のパルス列生成と 8-lane SIMD STFT バッチを `threads >= 2` で並列実行。1 スレッド版と **0 LSB 差（ビット完全一致）** を保証。
+3. **ネット別スレッド上限（`cpp/src/chibi.cpp`）**: 小規模ネット（`accent` / `encoder` は最大 2、`reader` は最大 4、`prosody` / `acoustic` は最大 6）に上限を設け、6〜8 スレッド指定時の OpenMP 同期劣化を解消。
 4. **Rotary 位置埋め込みテーブルの事前計算キャッシュ**: 起動時に `MAX_FRAMES=3000` 分を 1 回だけ生成し、推論時は `row_range` ゼロコピー参照。
 
 ### ncnn バージョン固定の理由と注意点
@@ -99,7 +99,7 @@
 ## 5. 再計測コマンド
 
 ```sh
-cmake -S . -B build && cmake --build build -j
+cmake -S cpp -B build && cmake --build build -j
 python3 tools/bench.py --models models --integer 1 --threads 1
 python3 tools/bench.py --models models --integer 2 --threads 2
 ```

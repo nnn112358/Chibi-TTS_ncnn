@@ -2,7 +2,7 @@
 """ncnn 版と公式 int8 重みを読ませた PyTorch 版の読み・波形一致を検証する（開発用）。
 
 事前ビルド:
-  cmake -S . -B build -DCHIBI_TEST_LIBRARY=ON && cmake --build build -j
+  cmake -S cpp -B build -DCHIBI_TEST_LIBRARY=ON && cmake --build build -j
 
 実行:
   uv run --no-project --python 3.12 \\
